@@ -48,6 +48,12 @@
             <a href="/groups">群分配</a>
             <a href="/schedule">排班看板</a>
             <a href="/sales">销售管理</a>
+            <a href="/operator">用户运营</a>
+            <a href="/stats">数据统计</a>
+        </div>
+
+        <div class="current-time" style="text-align:center;color:#666;margin-bottom:20px;font-size:14px;">
+            当前时间：{{ current_time }}
         </div>
 
         {% if recommended %}
@@ -55,15 +61,21 @@
             <h3>推荐分配</h3>
             <div class="name">{{ recommended.name }}</div>
             <div class="info">
-                <span class="badge badge-{{ recommended.shift_type }}">{{ {'morning': '早班', 'evening': '晚班', 'all': '全天'}[recommended.shift_type] }}</span>
-                当前群数：{{ recommended.get_active_group_count() }} 个
+                <span class="badge badge-{{ recommended.shift_type }}">{{ recommended.shift_display }}</span>
+                当前群数：{{ recommended.group_count }} 个
             </div>
             <div class="stat">
                 <div class="stat-item">
-                    <div class="num">{{ recommended.get_active_group_count() }}</div>
+                    <div class="num">{{ recommended.group_count }}</div>
                     <div class="label">负责群数</div>
                 </div>
             </div>
+        </div>
+        {% else %}
+        <div class="recommend-box" style="background:#666;">
+            <h3>推荐分配</h3>
+            <div class="name">暂无推荐</div>
+            <div class="info">当前没有在岗的销售</div>
         </div>
         {% endif %}
 

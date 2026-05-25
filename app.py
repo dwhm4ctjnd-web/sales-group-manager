@@ -1,8 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for, session
-from models import db, Sales, Group, ShiftSchedule
-from database import recommend_sales, get_sales_with_load, init_db, get_week_schedule, get_unassigned_groups
+from models import db, Sales, Operator, Group, ShiftSchedule
+from database import recommend_sales, get_sales_with_load, init_db, get_week_schedule, get_group_stats, now_beijing
 from datetime import datetime, timedelta
-from pytz import timezone
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'your-secret-key-change-in-production'
@@ -10,19 +9,13 @@ app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///sales_groups.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db.init_app(app)
 
-# 北京时区
-BEIJING_TZ = timezone('Asia/Shanghai')
-
-
-def now_beijing():
-    return datetime.now(BEIJING_TZ)
-
 
 @app.route('/')
 def index():
     sales_list = get_sales_with_load()
     recommended = recommend_sales()
-    return render_template('index.html', sales_list=sales_list, recommended=recommended)
+    current_time = now_beijing().strftime('%Y-%m-%d %H:%M:%S')
+    return render_template('index.html', sales_list=sales_list, recommended=recommended, current_time=current_time)
 
 
 @app.route('/sales', methods=['GET', 'POST'])
@@ -47,10 +40,33 @@ def delete_sales(id):
     return redirect(url_for('sales'))
 
 
+@app.route('/operator', methods=['GET', 'POST'])
+def operator():
+    if request.method == 'POST':
+        name = request.form.get('name')
+        if name:
+            op = Operator(name=name)
+            db.session.add(op)
+            db.session.commit()
+        return redirect(url_for('operator'))
+
+    all_operators = Operator.query.all()
+    return render_template('operator.html', operators=all_operators)
+
+
+@app.route('/operator/delete/<int:id>')
+def delete_operator(id):
+    op = Operator.query.get_or_404(id)
+    db.session.delete(op)
+    db.session.commit()
+    return redirect(url_for('operator'))
+
+
 @app.route('/schedule', methods=['GET', 'POST'])
 def schedule():
     week_offset = int(request.args.get('week', 0))
     schedule_data, dates = get_week_schedule(week_offset)
+    today = now_beijing().date()
 
     if request.method == 'POST':
         if 'file' in request.files:
@@ -120,15 +136,15 @@ def schedule():
         return redirect(url_for('schedule', week=week_offset))
 
     all_sales = Sales.query.all()
-    return render_template('schedule.html', schedule_data=schedule_data, dates=dates, all_sales=all_sales, week_offset=week_offset)
+    return render_template('schedule.html', schedule_data=schedule_data, dates=dates, all_sales=all_sales, week_offset=week_offset, today=today)
 
 
 @app.route('/groups', methods=['GET', 'POST'])
 def groups():
     all_groups = Group.query.order_by(Group.created_at.desc()).all()
     all_sales = Sales.query.all()
+    all_operators = Operator.query.all()
 
-    # 计算每个销售的各类型群数量
     sales_with_load = []
     for s in all_sales:
         groups = Group.query.filter_by(sales_id=s.id, status='active').all()
@@ -146,26 +162,23 @@ def groups():
         })
 
     recommended = recommend_sales()
-
-    # 获取上次选择的群类型
     last_group_type = session.get('last_group_type', 'red')
 
     if request.method == 'POST':
         name = request.form.get('name')
         group_type = request.form.get('group_type', 'operation')
         created_time = request.form.get('created_time')
+        operator_id = request.form.get('operator_id')
+        sales_id = request.form.get('sales_id')
 
-        # 保存选择的群类型到 session
         session['last_group_type'] = group_type
 
-        sales_id = request.form.get('sales_id')
         if sales_id:
             pass
         else:
             recommended_sales = recommend_sales()
             sales_id = recommended_sales.id if recommended_sales else None
 
-        # 解析创建时间，默认为当前北京时间
         if created_time:
             created_at = datetime.strptime(created_time, '%Y-%m-%dT%H:%M')
         else:
@@ -176,14 +189,14 @@ def groups():
                 name=name,
                 group_type=group_type,
                 sales_id=sales_id if sales_id else None,
+                operator_id=operator_id if operator_id else None,
+                created_by=operator_id if operator_id else None,
                 created_at=created_at
             )
             db.session.add(group)
             db.session.commit()
         return redirect(url_for('groups'))
 
-    # 自动将超过30分钟的活跃群标记为已结束（使用北京时间）
-    # 将阈值转换为无时区时间以便和数据库时间比较
     threshold = now_beijing() - timedelta(minutes=30)
     threshold_naive = threshold.replace(tzinfo=None)
     for g in all_groups:
@@ -191,7 +204,7 @@ def groups():
             g.status = 'ended'
     db.session.commit()
 
-    return render_template('groups.html', groups=all_groups, sales=sales_with_load, recommended=recommended, last_group_type=last_group_type)
+    return render_template('groups.html', groups=all_groups, sales=sales_with_load, operators=all_operators, recommended=recommended, last_group_type=last_group_type)
 
 
 @app.route('/groups/delete/<int:id>')
@@ -217,6 +230,37 @@ def end_group(id):
     group.status = 'ended'
     db.session.commit()
     return redirect(url_for('groups'))
+
+
+@app.route('/stats')
+def stats():
+    start_date = request.args.get('start_date')
+    end_date = request.args.get('end_date')
+    operator_id = request.args.get('operator_id')
+    sales_id = request.args.get('sales_id')
+    group_type = request.args.get('group_type')
+
+    if start_date:
+        start_date = datetime.strptime(start_date, '%Y-%m-%d')
+    if end_date:
+        end_date = datetime.strptime(end_date, '%Y-%m-%d') + timedelta(days=1)
+
+    stats_data = get_group_stats(start_date, end_date, operator_id, sales_id, group_type)
+
+    all_operators = Operator.query.all()
+    all_sales = Sales.query.all()
+
+    return render_template('stats.html',
+                           stats=stats_data,
+                           all_operators=all_operators,
+                           all_sales=all_sales,
+                           filters={
+                               'start_date': request.args.get('start_date', ''),
+                               'end_date': request.args.get('end_date', ''),
+                               'operator_id': operator_id,
+                               'sales_id': sales_id,
+                               'group_type': group_type
+                           })
 
 
 if __name__ == '__main__':

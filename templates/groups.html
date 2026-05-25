@@ -47,13 +47,19 @@
             <a href="/groups" class="active">群分配</a>
             <a href="/schedule">排班看板</a>
             <a href="/sales">销售管理</a>
+            <a href="/operator">用户运营</a>
+            <a href="/stats">数据统计</a>
         </div>
 
         <div class="card">
             <h2>上传群</h2>
             {% if recommended %}
             <div class="recommend-tip">
-                系统推荐分配给：<strong>{{ recommended.name }}</strong>（当前群数：{{ recommended.get_active_group_count() }}）
+                系统推荐分配给：<strong>{{ recommended.name }}</strong>（当前群数：{{ recommended.group_count }}）
+            </div>
+            {% else %}
+            <div class="recommend-tip" style="background:#f0f0f0;color:#666;">
+                暂无推荐销售（当前无在岗销售）
             </div>
             {% endif %}
             <form method="POST" class="form">
@@ -63,9 +69,15 @@
                     <option value="operation" {{ 'selected' if last_group_type == 'operation' else '' }}>运营群</option>
                 </select>
                 <input type="text" name="name" placeholder="群名称" required>
-                <input type="datetime-local" name="created_time" placeholder="创建时间（可选，默认为当前时间）">
+                <select name="operator_id">
+                    <option value="">选择用户运营（可选）</option>
+                    {% for o in operators %}
+                    <option value="{{ o.id }}">{{ o.name }}</option>
+                    {% endfor %}
+                </select>
+                <input type="datetime-local" name="created_time" placeholder="创建时间">
                 <select name="sales_id">
-                    <option value="">待分配（系统推荐）</option>
+                    <option value="">系统推荐</option>
                     {% for s in sales %}
                     <option value="{{ s.id }}">{{ s.name }}</option>
                     {% endfor %}
@@ -108,6 +120,7 @@
                         <th>ID</th>
                         <th>群名称</th>
                         <th>类型</th>
+                        <th>用户运营</th>
                         <th>负责销售</th>
                         <th>状态</th>
                         <th>创建时间</th>
@@ -120,6 +133,7 @@
                         <td>{{ g.id }}</td>
                         <td>{{ g.name }}</td>
                         <td><span class="badge badge-{{ g.group_type }}">{{ {'red': '小红书群', 'course': '课程群', 'operation': '运营群'}[g.group_type] }}</span></td>
+                        <td>{{ g.operator.name if g.operator else '-' }}</td>
                         <td>
                             {% if g.sales %}
                                 {{ g.sales.name }}

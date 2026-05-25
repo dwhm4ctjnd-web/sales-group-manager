@@ -47,6 +47,8 @@
             <a href="/groups">群分配</a>
             <a href="/schedule" class="active">排班看板</a>
             <a href="/sales">销售管理</a>
+            <a href="/operator">用户运营</a>
+            <a href="/stats">数据统计</a>
         </div>
 
         <div class="card">
@@ -90,7 +92,7 @@
                         <tr>
                             <th class="date-col">销售</th>
                             {% for d in dates %}
-                            <th class="{{ 'today' if d == dates[3] else '' }}">{{ d.strftime('%m/%d') }}<br>{{ ['一','二','三','四','五','六','日'][d.weekday()] }}</th>
+                            <th class="{{ 'today' if d == today else '' }}">{{ d.strftime('%m/%d') }}<br>{{ ['一','二','三','四','五','六','日'][d.weekday()] }}</th>
                             {% endfor %}
                         </tr>
                     </thead>
@@ -99,7 +101,7 @@
                         <tr>
                             <td class="sales-name">{{ row.sales.name }}</td>
                             {% for d in dates %}
-                            <td class="{{ 'today' if d == dates[3] else '' }}">
+                            <td class="{{ 'today' if d == today else '' }}">
                                 {% if row.shifts[d] %}
                                     <span class="badge badge-{{ row.shifts[d] }}">
                                         {{ {'morning': '早班', 'adjust': '调休', 'evening': '晚班'}[row.shifts[d]] }}

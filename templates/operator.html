@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>用户运营看板 - 销售群分配管理系统</title>
+    <title>用户运营管理 - 销售群分配管理系统</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; padding: 20px; }
@@ -14,130 +14,55 @@
         .nav a.active, .nav a:hover { background: #ff4757; color: #fff; }
         .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
         .card h2 { margin-bottom: 15px; color: #333; }
-        .form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .form { display: flex; gap: 10px; margin-bottom: 20px; }
         input, select { padding: 10px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 14px; }
         input { flex: 1; min-width: 200px; }
         .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
         .btn-primary { background: #ff4757; color: #fff; }
-        .btn-secondary { background: #6c757d; color: #fff; }
+        .btn-danger { background: #dc3545; color: #fff; }
         table { width: 100%; border-collapse: collapse; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
         th { color: #666; font-weight: 500; }
-        .badge { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
-        .badge-morning { background: #fff3cd; color: #856404; }
-        .badge-evening { background: #d4edda; color: #155724; }
-        .badge-adjust { background: #f8d7da; color: #721c24; }
-        .recommend-tip { background: #fff3cd; padding: 10px 15px; border-radius: 8px; margin-bottom: 15px; color: #856404; }
-        .logout { margin-left: auto; }
-        .logout a { color: #dc3545; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>用户运营看板</h1>
+        <h1>用户运营管理</h1>
         <div class="nav">
             <a href="/">数据看板</a>
-            <a href="/sales">销售管理</a>
-            <a href="/groups">群管理</a>
+            <a href="/groups">群分配</a>
             <a href="/schedule">排班看板</a>
-            <a href="/operator" class="active">运营管理</a>
-            {% if current_user.is_admin() %}
-            <a href="/admin/users">用户管理</a>
-            {% endif %}
-            <span class="logout"><a href="/logout">退出登录 ({{ current_user.username }})</a></span>
+            <a href="/sales">销售管理</a>
+            <a href="/operator" class="active">用户运营</a>
+            <a href="/stats">数据统计</a>
         </div>
 
         <div class="card">
-            <h2>上传群</h2>
-            {% if recommended %}
-            <div class="recommend-tip">
-                推荐分配给：<strong>{{ recommended.name }}</strong>（当前群数：{{ recommended.get_active_group_count() }}）
-            </div>
-            {% endif %}
+            <h2>添加用户运营</h2>
             <form method="POST" class="form">
-                <select name="group_type" required>
-                    <option value="red">小红书群</option>
-                    <option value="course">课程群</option>
-                    <option value="operation" selected>运营群</option>
-                </select>
-                <input type="text" name="name" placeholder="群名称" required>
-                <select name="sales_id">
-                    <option value="">待分配（系统将推荐）</option>
-                    {% for s in sales %}
-                    <option value="{{ s.id }}">{{ s.name }}</option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="btn btn-primary">上传</button>
+                <input type="text" name="name" placeholder="姓名" required>
+                <button type="submit" class="btn btn-primary">添加</button>
             </form>
         </div>
 
         <div class="card">
-            <h2>所有销售负载</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>姓名</th>
-                        <th>小红书群</th>
-                        <th>课程群</th>
-                        <th>运营群</th>
-                        <th>总计</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for s in all_sales %}
-                    <tr>
-                        <td>{{ s.name }}</td>
-                        <td>{{ s.red_count }}</td>
-                        <td>{{ s.course_count }}</td>
-                        <td>{{ s.operation_count }}</td>
-                        <td><strong>{{ s.group_count }}</strong></td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="card">
-            <h2>群列表</h2>
+            <h2>用户运营列表</h2>
             <table>
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>群名称</th>
-                        <th>负责销售</th>
-                        <th>状态</th>
-                        <th>创建时间</th>
+                        <th>姓名</th>
+                        <th>添加时间</th>
                         <th>操作</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for g in groups %}
+                    {% for o in operators %}
                     <tr>
-                        <td>{{ g.id }}</td>
-                        <td>{{ g.name }}</td>
-                        <td>
-                            {% if g.sales %}
-                                {{ g.sales.name }}
-                            {% else %}
-                                <em style="color:#999">待分配</em>
-                            {% endif %}
-                        </td>
-                        <td><span class="badge {{ 'badge-active' if g.status == 'active' else '' }}">{{ '活跃' if g.status == 'active' else '已结束' }}</span></td>
-                        <td>{{ g.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-                        <td>
-                            {% if g.status == 'active' %}
-                                <form method="POST" action="/groups/assign/{{ g.id }}" style="display:inline;">
-                                    <select name="sales_id" style="padding:4px;font-size:12px;">
-                                        <option value="">重新分配</option>
-                                        {% for s in sales %}
-                                        <option value="{{ s.id }}" {{ 'selected' if g.sales_id == s.id }}>{{ s.name }}</option>
-                                        {% endfor %}
-                                    </select>
-                                    <button type="submit" class="btn btn-secondary" style="padding:4px 8px;font-size:12px;">确认</button>
-                                </form>
-                                <a href="/groups/end/{{ g.id }}" class="btn btn-secondary" style="padding:4px 8px;font-size:12px;" onclick="return confirm('确定结束该群？')">结束</a>
-                            {% endif %}
-                        </td>
+                        <td>{{ o.id }}</td>
+                        <td>{{ o.name }}</td>
+                        <td>{{ o.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td><a href="/operator/delete/{{ o.id }}" class="btn btn-danger" onclick="return confirm('确定删除？')">删除</a></td>
                     </tr>
                     {% endfor %}
                 </tbody>
