@@ -1,150 +1,112 @@
-# 销售群分配管理系统 - PR文档 v2.0
+# 销售群分配管理系统 - PR文档 v2.1
 
-## 1. 概述
+## 1. Bug修复
 
-**项目背景**：
-系统需要支持多角色使用，不同角色的用户有不同的权限。销售提交群信息，用户运营负责拉销售进群并分配群，管理员拥有全部权限。
+### 1.1 运营管理页面菜单丢失
 
-**核心功能**：
-- 用户注册与登录，权限分级
-- 用户运营管理看板（上传群、分配群）
-- 销售只可见自己负责的群
+**问题**：点击"运营管理"后，其他菜单选项消失
+
+**原因**：operator.html 的 nav 栏只写了部分菜单，没有包含所有角色的完整菜单
+
+**修复**：统一所有页面的 nav 栏，根据角色显示对应菜单
 
 ---
 
-## 2. 用户体系
+## 2. 功能迭代
 
-### 2.1 角色定义
+### 2.1 群类型分类
 
-| 角色 | 说明 | 权限范围 |
+**业务场景**：用户运营上传群时，需要先选择群类型
+
+**群类型定义**：
+| 类型 | 标识 | 说明 |
 |---|---|---|
-| 管理员 (admin) | 系统管理员 | 全部功能 |
-| 用户运营 (operator) | 负责拉销售进群 | 上传群、分配群、查看看板 |
-| 销售 (sales) | 销售员 | 查看自己的群数据 |
+| 小红书群 | red | 小红书用户群 |
+| 课程群 | course | 课程相关群 |
+| 运营群 | operation | 运营相关群 |
 
-### 2.2 用户表结构
+**数据结构改动**：
+- Group 模型新增 `group_type` 字段
+- 数据库支持三种类型
 
+### 2.2 上传群流程优化
+
+**当前流程**：输入群名 → 选择销售 → 上传
+
+**优化后流程**：
+1. 选择群类型（小红书群/课程群/运营群）
+2. 输入群名称
+3. 选择分配方式：
+   - 系统推荐（自动分配给负载最低的在岗销售）
+   - 指定销售（手动选择销售）
+
+### 2.3 数据看板上显示群类型统计
+
+**需求**：销售负载一览表需要显示每个销售各类型群的个数，以及总群数
+
+**看板展示**：
+| 姓名 | 小红书群 | 课程群 | 运营群 | 总计 |
+|---|---|---|---|---|
+| 张三 | 3 | 2 | 1 | 6 |
+
+---
+
+## 3. 技术改动
+
+### 3.1 数据库模型改动
+
+**Group 表新增字段**：
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| id | INTEGER | 主键 |
-| username | VARCHAR(50) | 用户名，唯一 |
-| password_hash | VARCHAR(128) | 密码（加密存储） |
-| role | VARCHAR(20) | admin/operator/sales |
-| created_at | DATETIME | 创建时间 |
+| group_type | VARCHAR(20) | red/course/operation |
 
----
+### 3.2 文件改动清单
 
-## 3. 权限设计
+| 文件 | 改动内容 |
+|---|---|
+| models.py | Group 新增 group_type 字段 |
+| database.py | 新增按类型统计函数 |
+| app.py | 上传群流程改造 |
+| templates/index.html | 显示群类型统计 |
+| templates/operator.html | 群类型选择 + 两步上传流程 |
+| templates/groups.html | 显示群类型 |
 
-### 3.1 路由权限
+### 3.3 函数改动
 
-| 路由 | 管理员 | 用户运营 | 销售 |
-|---|---|---|---|
-| / | 全部数据 | 全部数据 | 仅自己数据 |
-| /sales | 查看全部 | 查看全部 | 仅查看 |
-| /schedule | 全部排班 | 全部排班 | 仅自己排班 |
-| /groups | 全部群 | 全部群 + 上传 | 仅查看自己群 |
-| /groups/add | ✅ | ✅ | ❌ |
-| /groups/assign | ✅ | ✅ | ❌ |
-| /users | 用户管理 | ❌ | ❌ |
-
-### 3.2 登录控制
-
-- 未登录用户访问除 `/login`、`/register` 外的路由均跳转登录页
-- 登录后根据 role 渲染对应菜单
-- 销售账号默认显示自己负责的群
-
----
-
-## 4. 界面改动
-
-### 4.1 登录/注册页
-
-- `/login` — 登录页（用户名 + 密码）
-- `/register` — 注册页（用户名 + 密码 + 角色选择）
-- 注册默认角色为「销售」
-
-### 4.2 用户运营看板
-
-- 新增 `/operator` 页面
-- 可上传群（指定群名，系统推荐销售）
-- 可分配/重新分配群
-- 可查看所有销售负载
-
-### 4.3 销售看板
-
-- 新增 `/my-groups` 页面
-- 销售登录后只能看到自己负责的群
-- 不显示其他销售数据
-
-### 4.4 管理后台
-
-- 新增 `/admin/users` 页面
-- 管理员可查看所有用户
-- 管理员可删除/修改用户角色
-
----
-
-## 5. 数据模型改动
-
-### 5.1 新增 User 模型
-
+**database.py 新增函数**：
 ```python
-class User(db.Model):
-    __tablename__ = 'users'
-
-    id = db.Column(db.Integer, primary_key=True)
-    username = db.Column(db.String(50), unique=True, nullable=False)
-    password_hash = db.Column(db.String(128), nullable=False)
-    role = db.Column(db.String(20), nullable=False)  # admin/operator/sales
-    created_at = db.Column(db.DateTime, default=db.func.now())
-```
-
-### 5.2 Group 模型改动
-
-- 移除 sales_id 的默认值，允许多销售负责（可选）
-- 新增 created_by 字段，记录创建人
-
----
-
-## 6. 技术方案
-
-**密码存储**：Werkzeug 安全密码哈希（pbkdf2:sha256）
-
-**Session 管理**：Flask-Login
-
-**权限装饰器**：
-```python
-@login_required
-@role_required('admin', 'operator')
-def admin_only():
+def get_sales_with_load_by_type():
+    """获取每个销售的各类型群数量"""
     pass
 ```
 
 ---
 
-## 7. 文件清单
+## 4. 界面改动预览
 
-| 文件 | 改动 |
-|---|---|
-| models.py | 新增 User 模型，Group 增加 created_by |
-| auth.py | 新建：登录/注册/权限逻辑 |
-| app.py | 整合路由，增加权限控制 |
-| templates/login.html | 新建：登录页 |
-| templates/register.html | 新建：注册页 |
-| templates/operator.html | 新建：用户运营看板 |
-| templates/admin_users.html | 新建：用户管理页 |
-| templates/index.html | 改造：根据角色显示不同数据 |
-| templates/schedule.html | 改造：销售只看自己排班 |
+### 4.1 运营管理 - 上传群表单
+
+```
+群类型：[小红书群 ▼]
+群名称：[请输入群名称]
+分配方式：○ 系统推荐  ○ 指定销售 [选择销售 ▼]
+[上传]
+```
+
+### 4.2 数据看板 - 销售负载表
+
+| 姓名 | 小红书群 | 课程群 | 运营群 | 总计 |
+|---|---|---|---|---|
+| 张三 | 3 | 2 | 1 | 6 |
+| 李四 | 1 | 4 | 2 | 7 |
 
 ---
 
-## 8. 启动方式更新
+## 5. 权限说明
 
-```bash
-cd sales-group-manager
-pip install -r requirements.txt
-python app.py
-# 访问 http://localhost:5000
-# 默认管理员账号：admin / admin123
-```
+| 功能 | 管理员 | 用户运营 | 销售 |
+|---|---|---|---|
+| 上传群（选择类型） | ✅ | ✅ | ❌ |
+| 系统推荐分配 | ✅ | ✅ | ❌ |
+| 指定销售分配 | ✅ | ✅ | ❌ |
+| 查看所有群类型统计 | ✅ | ✅ | ❌（仅看自己） |

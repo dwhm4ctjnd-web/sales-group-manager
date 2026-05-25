@@ -37,8 +37,13 @@
         <h1>用户运营看板</h1>
         <div class="nav">
             <a href="/">数据看板</a>
+            <a href="/sales">销售管理</a>
+            <a href="/groups">群管理</a>
             <a href="/schedule">排班看板</a>
             <a href="/operator" class="active">运营管理</a>
+            {% if current_user.is_admin() %}
+            <a href="/admin/users">用户管理</a>
+            {% endif %}
             <span class="logout"><a href="/logout">退出登录 ({{ current_user.username }})</a></span>
         </div>
 
@@ -50,6 +55,11 @@
             </div>
             {% endif %}
             <form method="POST" class="form">
+                <select name="group_type" required>
+                    <option value="red">小红书群</option>
+                    <option value="course">课程群</option>
+                    <option value="operation" selected>运营群</option>
+                </select>
                 <input type="text" name="name" placeholder="群名称" required>
                 <select name="sales_id">
                     <option value="">待分配（系统将推荐）</option>
@@ -67,25 +77,20 @@
                 <thead>
                     <tr>
                         <th>姓名</th>
-                        <th>当前群数</th>
-                        <th>操作</th>
+                        <th>小红书群</th>
+                        <th>课程群</th>
+                        <th>运营群</th>
+                        <th>总计</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for s in all_sales %}
                     <tr>
                         <td>{{ s.name }}</td>
-                        <td>{{ s.group_count }}</td>
-                        <td>
-                            <form method="POST" action="/groups/assign/{{ s.latest_group_id }}" style="display:inline;">
-                                <select name="sales_id" style="padding:4px;font-size:12px;">
-                                    <option value="">分配群给此销售</option>
-                                    {% for g in unassigned_groups %}
-                                    <option value="{{ s.id }}">{{ g.name }}</option>
-                                    {% endfor %}
-                                </select>
-                            </form>
-                        </td>
+                        <td>{{ s.red_count }}</td>
+                        <td>{{ s.course_count }}</td>
+                        <td>{{ s.operation_count }}</td>
+                        <td><strong>{{ s.group_count }}</strong></td>
                     </tr>
                     {% endfor %}
                 </tbody>

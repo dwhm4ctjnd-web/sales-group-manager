@@ -45,14 +45,9 @@
         <h1>销售群分配管理系统</h1>
         <div class="nav">
             <a href="/" class="active">数据看板</a>
-            <a href="/sales">销售管理</a>
-            <a href="/groups">群管理</a>
+            <a href="/groups">群分配</a>
             <a href="/schedule">排班看板</a>
-            <a href="/operator">运营管理</a>
-            {% if current_user.is_admin() %}
-            <a href="/admin/users">用户管理</a>
-            {% endif %}
-            <span class="logout"><a href="/logout">退出登录 ({{ current_user.username }})</a></span>
+            <a href="/sales">销售管理</a>
         </div>
 
         {% if recommended %}
@@ -79,7 +74,10 @@
                     <tr>
                         <th>姓名</th>
                         <th>班次</th>
-                        <th>当前群数</th>
+                        <th>小红书群</th>
+                        <th>课程群</th>
+                        <th>运营群</th>
+                        <th>总计</th>
                         <th>状态</th>
                         <th>负载</th>
                     </tr>
@@ -89,7 +87,10 @@
                     <tr>
                         <td>{{ s.name }}</td>
                         <td><span class="badge badge-{{ s.shift_type }}">{{ s.shift_display }}</span></td>
-                        <td>{{ s.group_count }}</td>
+                        <td>{{ s.red_count }}</td>
+                        <td>{{ s.course_count }}</td>
+                        <td>{{ s.operation_count }}</td>
+                        <td><strong>{{ s.group_count }}</strong></td>
                         <td class="{{ 'on-shift' if s.on_shift else 'off-shift' }}">{{ '在班' if s.on_shift else '休息' }}</td>
                         <td>
                             <div class="bar">

@@ -44,14 +44,9 @@
         <h1>排班看板</h1>
         <div class="nav">
             <a href="/">数据看板</a>
-            <a href="/sales">销售管理</a>
-            <a href="/groups">群管理</a>
+            <a href="/groups">群分配</a>
             <a href="/schedule" class="active">排班看板</a>
-            <a href="/operator">运营管理</a>
-            {% if current_user.is_admin() %}
-            <a href="/admin/users">用户管理</a>
-            {% endif %}
-            <span class="logout"><a href="/logout">退出登录 ({{ current_user.username }})</a></span>
+            <a href="/sales">销售管理</a>
         </div>
 
         <div class="card">

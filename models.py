@@ -62,7 +62,7 @@ class Group(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(200), nullable=False)
+    group_type = db.Column(db.String(20), default='operation')  # red/course/operation
     sales_id = db.Column(db.Integer, db.ForeignKey('sales.id'), nullable=True)
     status = db.Column(db.String(20), default='active')  # active/ended
     created_at = db.Column(db.DateTime, default=db.func.now())
-    created_by = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)  # 创建人

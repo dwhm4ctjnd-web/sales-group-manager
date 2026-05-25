@@ -12,8 +12,6 @@
         .nav { display: flex; gap: 20px; margin-bottom: 30px; }
         .nav a { padding: 10px 20px; background: #fff; text-decoration: none; color: #333; border-radius: 8px; }
         .nav a.active, .nav a:hover { background: #ff4757; color: #fff; }
-        .logout { margin-left: auto; }
-        .logout a { color: #dc3545; }
         .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
         .card h2 { margin-bottom: 15px; color: #333; }
         .form { display: flex; gap: 10px; margin-bottom: 20px; }
@@ -36,23 +34,9 @@
         <h1>销售管理</h1>
         <div class="nav">
             <a href="/">数据看板</a>
-            <a href="/sales" class="active">销售管理</a>
-            <a href="/groups">群管理</a>
+            <a href="/groups">群分配</a>
             <a href="/schedule">排班看板</a>
-            <a href="/operator">运营管理</a>
-            {% if current_user.is_admin() %}
-            <a href="/admin/users">用户管理</a>
-            {% endif %}
-            <span class="logout"><a href="/logout">退出登录 ({{ current_user.username }})</a></span>
-        </div>
-
-        <div class="card">
-            <h2>批量导入销售</h2>
-            <p style="color: #666; margin-bottom: 10px; font-size: 14px;">支持 CSV/TXT 文件，每行格式：<strong>姓名,班次</strong>（班次：morning/evening/all）</p>
-            <form method="POST" action="/sales/import" enctype="multipart/form-data" class="form">
-                <input type="file" name="file" accept=".csv,.txt" required>
-                <button type="submit" class="btn btn-primary">导入</button>
-            </form>
+            <a href="/sales" class="active">销售管理</a>
         </div>
 
         <div class="card">
