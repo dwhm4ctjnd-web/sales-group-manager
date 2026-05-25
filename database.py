@@ -64,6 +64,10 @@ def get_sales_with_load():
     return sorted(result, key=lambda x: x['group_count'])
 
 
+def get_unassigned_groups():
+    return Group.query.filter_by(sales_id=None, status='active').all()
+
+
 def get_week_schedule(week_offset=0):
     today = datetime.now().date()
     start_of_week = today - timedelta(days=today.weekday()) + timedelta(weeks=week_offset)

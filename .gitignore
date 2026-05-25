@@ -6,3 +6,4 @@ instance/*.db
 .env
 .coverage
 htmlcov/
+.DS_Store

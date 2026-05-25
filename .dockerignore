@@ -1,0 +1,12 @@
+.venv
+.git
+.gitignore
+*.md
+*.pyc
+__pycache__
+instance
+static
+templates
+.coverage
+htmlcov
+.DS_Store
